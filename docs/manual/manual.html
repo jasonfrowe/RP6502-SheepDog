@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SHEEPDOG — Herd Them Home (Picocomputer RP6502 Manual)</title>
+<!--
+  16-page 5 x 7 inch printable pocket instruction booklet for RP6502-SheepDog.
+  Run `python3 tools/make_manual.py` to regenerate screenshots, sprite portraits,
+  and docs/manual/SheepDog_RP6502_Manual_5x7.pdf.
+-->
+<style>
+:root {
+  --page-w: 5in; --page-h: 7in; --base: 8.6pt; --pad: 0.34in 0.36in 0.38in;
+  --ink: #17160f; --paper: #fdfbf3; --muted: #5a5747;
+  --field: #2b7c00; --hill: #173f06; --gold: #e8c74a; --wood: #945e00;
+  --deep: #26390c; --red: #a52a2a;
+}
+@page { size: 5in 7in; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #444; }
+body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: var(--base); line-height: 1.32; color: var(--ink); }
+.page {
+  width: var(--page-w); height: var(--page-h); padding: var(--pad);
+  background: var(--paper); position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; margin: 0 auto;
+}
+.page:last-of-type { page-break-after: auto; break-after: auto; }
+@media screen { .page { margin: 0.25in auto; box-shadow: 0 2px 14px rgba(0,0,0,.45); } }
+.folio {
+  position: absolute; bottom: 0.15in; left: 0; right: 0; text-align: center;
+  font-family: Futura, "Avenir Next", sans-serif; font-size: 0.78em;
+  color: var(--muted); letter-spacing: .1em;
+}
+
+h1, h2, h3 { font-family: Futura, "Avenir Next", "Helvetica Neue", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+h2 { font-size: 1.44em; line-height: 1.1; margin-bottom: 0.14em; color: var(--deep); }
+h2 + .stripes { margin-bottom: 0.68em; }
+h3 { font-size: 0.96em; margin: 0.72em 0 0.22em; letter-spacing: .07em; color: var(--deep); }
+.stripes { height: 0.45em; display: grid; grid-template-rows: 1fr 1fr 1fr; gap: 0.09em; width: 100%; }
+.stripes i { display: block; }
+.stripes i:nth-child(1) { background: var(--field); }
+.stripes i:nth-child(2) { background: var(--gold); }
+.stripes i:nth-child(3) { background: var(--wood); }
+
+p { margin: 0 0 0.48em; }
+ul, ol { margin: 0 0 0.50em; padding-left: 1.2em; }
+li { margin-bottom: 0.20em; }
+b, strong { font-weight: 700; }
+
+.shot { display: block; width: 100%; image-rendering: pixelated; border: 0.08em solid #1d3a0c; border-radius: 0.12em; background: #000; }
+.shot.sm { width: 78%; margin: 0 auto; }
+.shot.xs { width: 68%; margin: 0 auto; }
+.cap { font-size: 0.78em; color: var(--muted); margin: 0.20em 0 0.54em; text-align: center; }
+.note { border-left: 0.3em solid var(--gold); padding: 0.32em 0.56em; background: #f8f4dc; margin: 0.45em 0; font-size: 0.92em; }
+.warn { border-left: 0.3em solid var(--wood); padding: 0.32em 0.56em; background: #f6ead6; margin: 0.45em 0; font-size: 0.92em; }
+.tip { border-left: 0.3em solid var(--field); padding: 0.32em 0.56em; background: #e9f4e3; margin: 0.45em 0; font-size: 0.92em; }
+
+table { border-collapse: collapse; width: 100%; margin: 0.22em 0 0.55em; font-size: 0.90em; }
+td, th { padding: 0.20em 0.26em; vertical-align: middle; text-align: left; border-bottom: 0.06em solid #d6d3c4; }
+th { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; font-size: 0.78em; letter-spacing: .06em; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.50em; align-items: start; }
+
+/* Cover */
+.cover { background: var(--hill); color: #fff; padding: 0; }
+.cover .band {
+  background: #0b1f03; color: #e3ecd0; font-family: Futura, "Avenir Next", sans-serif;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .20em; font-size: 0.84em;
+  padding: 0.58em 0 0.48em; text-align: center;
+}
+.cover .band + .stripes { height: 0.60em; gap: 0; }
+.cover .title-block { text-align: center; padding: 0.82em 0.28in 0.32em; }
+.cover .title-main {
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 800; font-size: 2.95em;
+  letter-spacing: .16em; line-height: 1.02; color: var(--gold);
+  text-shadow: 0 3px 0 #5a4300, 0 0 22px rgba(232,199,74,.35);
+}
+.cover .title-sub {
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.92em;
+  letter-spacing: .28em; text-transform: uppercase; color: #f4f1e4;
+  margin-top: 0.32em;
+}
+.cover .tagline {
+  text-align: center; font-size: 0.86em; color: #cfe0b4; margin: 0.35em 0.45in 0.65em;
+  font-style: italic;
+}
+.cover .art-wrap { padding: 0 0.24in; display: grid; grid-template-columns: 1fr; gap: 0.14in; }
+.cover .art { display: block; width: 100%; image-rendering: pixelated; border: 2px solid #0b1f03; border-radius: 3px; }
+.cover .foot {
+  position: absolute; bottom: 0; left: 0; right: 0; background: #0b1f03; text-align: center;
+  padding: 0.56em 0 0.60em; font-family: Futura, "Avenir Next", sans-serif;
+  font-size: 0.76em; letter-spacing: .11em; text-transform: uppercase; color: #e3ecd0;
+}
+.cover .foot b { color: var(--gold); }
+
+/* TOC */
+.toc { list-style: none; padding: 0; margin: 0.18em 0 0; }
+.toc li { display: flex; align-items: baseline; margin-bottom: 0.30em; font-size: 0.94em; }
+.toc li span:first-child { font-family: Futura, "Avenir Next", sans-serif; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.toc li .dots { flex: 1; border-bottom: 0.1em dotted #999; margin: 0 0.36em; transform: translateY(-0.22em); }
+
+/* Controls */
+.keys { display: grid; grid-template-columns: 7.4em 1fr; gap: 0.34em 0.55em; align-items: center; margin: 0.35em 0 0.55em; }
+.key {
+  background: var(--deep); color: #fff; font-family: Futura, "Avenir Next", sans-serif;
+  font-weight: 700; text-transform: uppercase; font-size: 0.76em; letter-spacing: .04em;
+  text-align: center; padding: 0.30em 0.22em; border-radius: 0.28em;
+}
+.key.a { background: #2f8a3c; }
+.key.b { background: var(--wood); }
+.key.st { background: #4c4a40; }
+
+/* HUD callouts */
+.hud { position: relative; margin: 0.30em 0 1.45em; }
+.hud img { width: 100%; display: block; image-rendering: pixelated; border: 0.08em solid #1d3a0c; }
+.hud .tag {
+  position: absolute; top: 100%; transform: translateX(-50%); margin-top: 0.14em;
+  width: 1.36em; height: 1.36em; border-radius: 50%; background: var(--gold); color: #000;
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.80em;
+  text-align: center; line-height: 1.36em; border: 0.08em solid #222;
+}
+.legend { display: grid; grid-template-columns: 1.55em 1fr; gap: 0.22em 0.38em; font-size: 0.90em; }
+.legend .n {
+  width: 1.36em; height: 1.36em; border-radius: 50%; background: var(--gold); color: #000;
+  font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; font-size: 0.80em;
+  text-align: center; line-height: 1.36em; border: 0.08em solid #222;
+}
+
+/* Sprite portraits */
+.foe { display: grid; grid-template-columns: 4.8em 1fr; gap: 0.55em; align-items: center; padding: 0.34em 0; border-bottom: 0.06em solid #d6d3c4; }
+.foe:last-of-type { border-bottom: 0; }
+.foe .pic {
+  background: var(--field); border-radius: 0.28em; height: 3.1em;
+  display: flex; align-items: center; justify-content: center; padding: 0.32em;
+  border: 0.06em solid #1d3a0c;
+}
+.foe .pic.dark { background: #1d3a2c; }
+.foe .pic img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.foe h3 { margin: 0 0 0.08em; font-size: 0.92em; }
+.foe p { margin: 0; font-size: 0.88em; line-height: 1.24; }
+
+/* Stage badge cards */
+.stage-card {
+  border-left: 0.34em solid var(--field); background: #f3f7ed;
+  padding: 0.34em 0.55em; margin: 0.36em 0;
+}
+.stage-card.s2 { border-color: #c28e18; background: #fbf6e6; }
+.stage-card.s3 { border-color: #4d6a3c; background: #eef3ec; }
+.stage-card.s4 { border-color: var(--red); background: #f9eeee; }
+.stage-card h3 { margin: 0 0 0.12em; font-size: 0.92em; }
+.stage-card p { margin: 0; font-size: 0.88em; }
+
+/* Best Times Log */
+.log td { height: 1.85em; }
+.log th:nth-child(1) { width: 22%; } .log th:nth-child(2) { width: 18%; } .log th:nth-child(3) { width: 16%; }
+
+/* Back Cover */
+.back { background: var(--hill); color: #eef3e2; }
+.back h2 { color: var(--gold); }
+.back .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.42em; margin: 0.50em 0 0.72em; }
+.back .grid4 img { width: 100%; image-rendering: pixelated; display: block; border: 0.08em solid #0b1f03; }
+.back p { color: #dbe6c8; }
+.back li { color: #e6eed8; }
+.back .small { font-size: 0.78em; color: #a9bd8e; margin-top: 0.95em; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. COVER ==================== -->
+<section class="page cover">
+  <div class="band">For the Picocomputer 6502 &middot; RP6502</div>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <div class="title-block">
+    <div class="title-main">SHEEPDOG</div>
+    <div class="title-sub">Herd Them Home</div>
+  </div>
+  <div class="tagline">Twenty-four sheep, four wild pastures, and one fearless border collie.</div>
+  <div class="art-wrap">
+    <img class="art" src="img/title.png" alt="Sheepdog title screen">
+    <img class="art" src="img/drive.png" alt="Driving the flock into the wooden pen">
+  </div>
+  <div class="foot"><b>Game Manual</b> &nbsp;&middot;&nbsp; 1 Player &nbsp;&middot;&nbsp; OPL2 + Stereo PSG + PCM</div>
+</section>
+
+<!-- ==================== 2. CONTENTS ==================== -->
+<section class="page">
+  <h2>Contents</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <ul class="toc">
+    <li><span>The Story: Home Before Dark</span><span class="dots"></span><span>3</span></li>
+    <li><span>Getting Started &amp; The Clock</span><span class="dots"></span><span>4</span></li>
+    <li><span>Controls &amp; Pause Menu</span><span class="dots"></span><span>5</span></li>
+    <li><span>The Screen, HUD &amp; Pen</span><span class="dots"></span><span>6</span></li>
+    <li><span>The Flock &amp; Boids Rules</span><span class="dots"></span><span>7</span></li>
+    <li><span>The Border Collie</span><span class="dots"></span><span>8</span></li>
+    <li><span>The Four Stages</span><span class="dots"></span><span>9</span></li>
+    <li><span>Pasture Hazards</span><span class="dots"></span><span>10</span></li>
+    <li><span>Penning &amp; Winning</span><span class="dots"></span><span>11</span></li>
+    <li><span>Triple-Engine Audio</span><span class="dots"></span><span>12</span></li>
+    <li><span>Shepherd's Strategy Guide</span><span class="dots"></span><span>13</span></li>
+    <li><span>Picocomputer 6502 Tech Notes</span><span class="dots"></span><span>14</span></li>
+    <li><span>Shepherd's Best Times Log</span><span class="dots"></span><span>15</span></li>
+  </ul>
+  <div class="note" style="margin-top:0.55em">
+    <b>Built for Picocomputer 6502:</b> Runs natively on the RP6502's 8 MHz 65C02 with 320&times;240 3-plane 4bpp VGA graphics (100% custom Mode 2 + Mode 5 — zero Mode 1 text), simultaneous <b>OPL2 FM + 8-Channel Stereo PSG + 11 kHz PCM</b> audio, USB keyboard &amp; gamepad support, and persistent <b>SAVE:</b> best times.
+  </div>
+  <div class="folio">2</div>
+</section>
+
+<!-- ==================== 3. THE STORY ==================== -->
+<section class="page">
+  <h2>Home Before Dark</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Up on the sunlit hill farm, the flock has spent the day wandering across the wildflower meadow, and dusk is rolling in over the hedgerows. That's your job. You're the farm's <b>border collie</b>: nimble, low to the grass, and the only soul the sheep will listen to.</p>
+  <img class="shot sm" src="img/field.png" alt="The sunlit wildflower meadow">
+  <div class="cap">Stage 1 — Meadow: twenty-four grazing sheep, the wooden pen, and one border collie.</div>
+  <p>Sheep don't take orders. <b>Each one thinks for itself</b>: it keeps near its neighbours, matches their pace, steps out from under their hooves, and bolts away from danger. Push too hard and they split; hang back too wide and they drift off to graze.</p>
+  <p>Bring all <b>twenty-four</b> into the wooden pen before the 5:00 sunset clock runs out. As you climb from the peaceful <b>Meadow</b> into the <b>Hills</b>, <b>Highlands</b>, and storm-lit <b>Chaos</b>, you'll have to fend off swooping crows, gate-blocking hikers, prowling wolves, and stubborn horned rams!</p>
+  <div class="folio">3</div>
+</section>
+
+<!-- ==================== 4. GETTING STARTED ==================== -->
+<section class="page">
+  <h2>Getting Started</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Plug in a <b>USB keyboard</b> or <b>USB gamepad</b> (or both!) and load <b>RP6502_SheepDog.rp6502</b>. On the title meadow, the flock grazes peacefully while your collie rests in the grass.</p>
+  <img class="shot sm" src="img/title.png" alt="Title screen with difficulty picker and saved best time">
+  <div class="cap">Use Left/Right to pick a stage — each stage has its own palette, soundtrack &amp; saved best time.</div>
+  <h3>Choosing a Stage</h3>
+  <ul>
+    <li>Press <b>Left / Right</b> on the title screen to choose between <b>1. MEADOW</b>, <b>2. HILLS</b>, <b>3. HIGHLANDS</b>, and <b>4. CHAOS</b>.</li>
+    <li>Press <b>Fire</b> (<b>Z</b>, <b>Space</b>, <b>Enter</b>, or Gamepad <b>A</b>) to begin herding!</li>
+  </ul>
+  <h3>The 5:00 Clock &amp; Saved Best Times</h3>
+  <ul>
+    <li>The clock counts up from <b>00:00</b>. Your score is the time to pen all 24 sheep — the faster, the better!</li>
+    <li>Every stage saves its own fastest time permanently to <b>SAVE:sheepdog.dat</b>.</li>
+    <li>During the final 15 seconds, a crisp PSG tick warns you before <b>05:00 TIME UP!</b></li>
+  </ul>
+  <div class="folio">4</div>
+</section>
+
+<!-- ==================== 5. CONTROLS ==================== -->
+<section class="page">
+  <h2>Controls</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Steer your border collie in all eight directions with smooth momentum. Your two action buttons transform how the flock — and every pasture hazard — reacts to you.</p>
+  <div class="keys">
+    <div class="key">Move</div><div><b>Arrows / WASD / D-Pad / Stick.</b> Run faster than any sheep; eases smoothly into a gallop and to a halt.</div>
+    <div class="key a">Bark</div><div><b>Z / J / Space / Enter / A / R1.</b> Doubles hearing reach for 2/3 second and chases off crows, hikers &amp; wolves!</div>
+    <div class="key b">Crouch</div><div><b>Hold X / C / K / Shift / B / L1.</b> Creep slowly; sheep barely stir until you're right beside them.</div>
+    <div class="key st">Pause</div><div><b>P / Esc / Start.</b> Freezes the clock and opens the safe confirmation dialog.</div>
+    <div class="key st">Restart</div><div><b>R / Select.</b> Starts a fresh field on the current stage immediately.</div>
+  </div>
+  <img class="shot xs" src="img/pause.png" alt="Barnwood Pause and Quit confirmation dialog">
+  <div class="cap">The barnwood Pause menu protects your run from accidental quits.</div>
+  <div class="tip">
+    <b>Pause Menu Choices:</b> Press <b>Y / Z / A</b> to return to the Title Screen, <b>R / Select</b> for a New Field, or <b>N / X / P</b> to resume your herd right where you left off.
+  </div>
+  <div class="folio">5</div>
+</section>
+
+<!-- ==================== 6. THE SCREEN ==================== -->
+<section class="page">
+  <h2>The Screen</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>The entire pasture sits on one 320&times;240 screen: wildflower grass framed by leafy hedgerows, the worn dirt approach, and the 3D timber pen with a lane to work behind it.</p>
+  <div class="hud">
+    <img src="img/hud.png" alt="Barnwood HUD status bar">
+    <span class="tag" style="left:17%">1</span>
+    <span class="tag" style="left:46%">2</span>
+    <span class="tag" style="left:69%">3</span>
+    <span class="tag" style="left:89%">4</span>
+  </div>
+  <div class="legend">
+    <div class="n">1</div><div><b>Penned Count:</b> Sheep currently inside the wooden pen, out of 24.</div>
+    <div class="n">2</div><div><b>Stage &amp; Live Hazard LED:</b> Green when calm; flashes gold for <b>CROW!</b> / <b>HIKER</b> and red for <b>WOLF!</b></div>
+    <div class="n">3</div><div><b>Collie Action:</b> Shows <b>BARK!</b>, <b>STALK</b> (crouching), or <b>P:MENU</b>.</div>
+    <div class="n">4</div><div><b>Field Clock:</b> Minutes and seconds elapsed (05:00 limit).</div>
+  </div>
+  <h3>The Wooden Pen</h3>
+  <div class="two">
+    <div>
+      <img class="shot" src="img/gate_open.png" alt="Open pen gate">
+      <div class="cap">Open gate: 32 px gap in the left fence.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/gate_shut.png" alt="Shut pen gate">
+      <div class="cap">All 24 in: the golden timber gate latches shut!</div>
+    </div>
+  </div>
+  <p>Neither sheep nor the dog can pass through solid wooden fences. Only <b>Swooping Crows</b> can fly overhead right into the pen!</p>
+  <div class="folio">6</div>
+</section>
+
+<!-- ==================== 7. THE FLOCK ==================== -->
+<section class="page">
+  <h2>The Flock</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Every sheep runs real-time boids steering at 5 Hz, giving the herd natural inertia, overshoot, and lively minds of their own. No two fields play out the same way.</p>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_sheep_graze.png" alt="Calm grazing sheep"></div>
+    <div><h3>Calm (Grazing)</h3>
+    <p>Head down nibbling clover. Ambles slowly and drifts loosely with nearby sheep, wandering away if left unattended.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_sheep_run.png" alt="Alarmed running sheep"></div>
+    <div><h3>Alarmed (Bolting)</h3>
+    <p>Triggered by the dog, a bark, a nearby panicked neighbour, or a pasture hazard. Runs briskly away and bunches with the herd.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_ram.png" alt="Stubborn horned ram"></div>
+    <div><h3>Stubborn Horned Ram (Chaos)</h3>
+    <p>Two tan-fleeced horned rams mingle in the Chaos flock. They ignore normal dog proximity — you must <b>Bark</b> to get them moving!</p></div>
+  </div>
+  <h3>The Six Boids Rules</h3>
+  <ul>
+    <li><b>Cohesion:</b> Steer toward nearby neighbours; stragglers gently drift toward the unpenned herd.</li>
+    <li><b>Alignment:</b> Match the heading and pace of neighbours.</li>
+    <li><b>Separation:</b> Step out from under neighbours' hooves — causes natural fanning around the narrow gate posts.</li>
+    <li><b>Flight:</b> Bolt straight away from the dog or hazards; closer threats push harder.</li>
+    <li><b>Alarm Contagion:</b> Startled sheep pass alarm to their neighbours across the open meadow.</li>
+    <li><b>Hedgerow Avoidance:</b> Steer clear of the farm's outer hedges.</li>
+  </ul>
+  <div class="folio">7</div>
+</section>
+
+<!-- ==================== 8. THE BORDER COLLIE ==================== -->
+<section class="page">
+  <h2>The Border Collie</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_dog_run.png" alt="Border Collie running"></div>
+    <div><h3>Running</h3>
+    <p>Faster than any calm or alarmed sheep, so you can always circle wide to flank the herd. Sheep notice a running dog about <b>five sheep-lengths</b> away.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_dog_bark.png" alt="Border Collie barking"></div>
+    <div><h3>Bark (Z / Space / A)</h3>
+    <p>For <b>two-thirds of a second</b> (40 frames), sheep hear you from <b>nearly twice as far away</b>. From afar, a bark cleanly turns a flock or wakes stubborn rams. <b>Up close, it sends sheep flying radially in every direction!</b> Also shoos crows, hikers, and wolves.</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_dog_crouch.png" alt="Border Collie crouching"></div>
+    <div><h3>Crouch / Stalk (Hold X / Shift / B)</h3>
+    <p>Drop low to the grass and creep slowly. Sheep barely notice you until you're right beside them — ideal for easing the last few sheep cleanly through the narrow pen gate.</p></div>
+  </div>
+  <div class="two" style="margin-top:0.45em">
+    <div>
+      <img class="shot" src="img/bark.png" alt="Barking with directional acoustic waves">
+      <div class="cap">Bark: acoustic arcs &amp; double hearing reach.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/crouch.png" alt="Crouching close to calm sheep">
+      <div class="cap">Crouch: creep close without spooking the herd.</div>
+    </div>
+  </div>
+  <div class="folio">8</div>
+</section>
+
+<!-- ==================== 9. THE FOUR STAGES ==================== -->
+<section class="page">
+  <h2>The Four Stages</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Select your pasture on the title screen. Each stage introduces fresh visual lighting, a unique 7-channel OPL2 soundtrack, new pasture hazards, and its own saved Best Time.</p>
+  <div class="stage-card">
+    <h3>1. Meadow — Classic Pure Herding</h3>
+    <p>Sunlit spring grass, daisies, and buttercups. No hazards — pure sheep-and-dog boids craft. Music: <i>D-Major Acoustic Fiddle &amp; Guitar Groove</i>.</p>
+  </div>
+  <div class="stage-card s2">
+    <h3>2. Hills — Swooping Crow &amp; Hiker</h3>
+    <p>Warm golden afternoon pasture. A <b>Swooping Crow</b> dives to flush sheep out of the pen, and a clueless <b>Hiker</b> marches to block the doorway. Music: <i>A-Major Accordion &amp; Banjo Romp</i>.</p>
+  </div>
+  <div class="stage-card s3">
+    <h3>3. Highlands — Prowling Timber Wolf</h3>
+    <p>Adds a relentless grey <b>Timber Wolf</b> stalking in from the hedgerows to blow your flock apart in panic! Music: <i>E-Minor French Horn &amp; Harp Pursuit</i>.</p>
+  </div>
+  <div class="stage-card s4">
+    <h3>4. Chaos — Full Farmyard Stampede</h3>
+    <p>Windswept twilight hills with a faster <b>Wolf</b>, <b>Two Swooping Crows</b>, the <b>Gate-Blocking Hiker</b>, and <b>Two Stubborn Horned Rams</b>! Music: <i>D-Minor Brass &amp; Harpsichord Chase</i>.</p>
+  </div>
+  <div class="two" style="margin-top:0.45em">
+    <div>
+      <img class="shot" src="img/hills.png" alt="Stage 2 Hills">
+      <div class="cap">Stage 2: Golden afternoon Hills.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/chaos.png" alt="Stage 4 Chaos">
+      <div class="cap">Stage 4: Twilight Chaos in full swing!</div>
+    </div>
+  </div>
+  <div class="folio">9</div>
+</section>
+
+<!-- ==================== 10. PASTURE HAZARDS ==================== -->
+<section class="page">
+  <h2>Pasture Hazards</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Watch the <b>HUD Hazard LED</b> and listen for stereo PCM + PSG warnings! Every hazard can be driven off by sprinting near and <b>Barking</b>.</p>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_crow.png" alt="Swooping Crow"></div>
+    <div><h3>Swooping Crow (Hills, Highlands, Chaos &times;2)</h3>
+    <p><b>Warning:</b> Raspy <i>CAW-CAW!</i> &amp; gold LED. Flies straight over fences! Once sheep are penned, the crow dives into the back of the pen and circles overhead to <b>scare your penned sheep right back out the gate</b>. Run close and <b>Bark</b> to send it skyward!</p></div>
+  </div>
+  <div class="foe">
+    <div class="pic"><img src="img/spr_hiker.png" alt="Gate-blocking Hiker"></div>
+    <div><h3>Gate-Blocking Hiker (Hills, Highlands, Chaos)</h3>
+    <p><b>Warning:</b> Gold <b>HIKER</b> LED. Marches straight onto the dirt track in front of the pen gate and stops for 6 seconds to admire the view — physically <b>blocking sheep from entering</b>. Run up or <b>Bark</b> to send them jogging off with a startled <i>HEY!</i></p></div>
+  </div>
+  <div class="foe">
+    <div class="pic dark"><img src="img/spr_wolf.png" alt="Prowling Timber Wolf"></div>
+    <div><h3>Prowling Timber Wolf (Highlands &amp; Chaos)</h3>
+    <p><b>Warning:</b> Deep snarl-howl, low PSG rumble &amp; flashing red <b>WOLF!</b> LED. Lunges straight into your herd — terrified sheep abandon cohesion and <b>scatter at maximum panic speed</b> in every direction! Charge close or <b>Bark</b> bravely to drive it back into the woods.</p></div>
+  </div>
+  <div class="warn" style="margin-top:0.55em">
+    <b>Priority Call:</b> When a <b>Wolf</b> enters or a <b>Crow</b> dives over your pen, drop your drive immediately and intercept them! Five seconds spent shooing a pest saves thirty seconds of re-gathering.
+  </div>
+  <div class="folio">10</div>
+</section>
+
+<!-- ==================== 11. PENNING & WINNING ==================== -->
+<section class="page">
+  <h2>Penning &amp; Winning</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Gather the flock, swing wide around to the left of the pen, and ease them cleanly through the narrow gate opening.</p>
+  <img class="shot xs" src="img/drive.png" alt="Driving the last sheep into the pen">
+  <div class="cap">Driving home: 19 penned, the last five trotting smoothly through the gate.</div>
+  <ul>
+    <li><b>Cozy Settling:</b> Once inside the wooden fences, sheep calm down twice as fast and settle peacefully toward the back-middle of the pen.</li>
+    <li><b>Fence Shelter:</b> Solid wooden fences shield penned sheep when you run behind or around the pen to fetch strays — your penned flock stays put!</li>
+    <li><b>Watch the Skies:</b> The gate stays open until all 24 are inside at once. Only a <b>Swooping Crow</b> flying overhead or a <b>Wolf</b> raiding the open doorway can flush penned sheep back out.</li>
+    <li><b>Gate Latch:</b> The instant the 24th sheep crosses inside, the timber gate slams shut (<i>CLACK!</i>), golden sparkles burst, and the clock stops!</li>
+  </ul>
+  <div class="two" style="margin-top:0.35em">
+    <div>
+      <img class="shot" src="img/won.png" alt="All 24 sheep penned victory">
+      <div class="cap">All 24 penned — New Best saved!</div>
+    </div>
+    <div>
+      <img class="shot" src="img/timeup.png" alt="Time up at 05:00">
+      <div class="cap">Sunset at 05:00 — press R to try again.</div>
+    </div>
+  </div>
+  <div class="folio">11</div>
+</section>
+
+<!-- ==================== 12. TRIPLE-ENGINE AUDIO ==================== -->
+<section class="page">
+  <h2>Triple-Engine Audio</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>RP6502-SheepDog drives all three Picocomputer 6502 sound engines <b>simultaneously</b>, mixing lush FM music, stereo spatial chiptune chimes, and sampled farm vocalizations in hardware.</p>
+  <h3>1. Yamaha OPL2 FM (7-Channel Music)</h3>
+  <p>Every stage features its own looping 7-channel track built from warm acoustic, folk, and orchestral patches — plus adaptive <b>5-Stage Pen-Fill Layering</b> that opens another instrument every 5 sheep penned:</p>
+  <table>
+    <tr><th>Penned</th><th>Active OPL2 Layers</th></tr>
+    <tr><td><b>0 &ndash; 4</b></td><td>Bass + Kick + Hi-Hat (gentle pastoral trot)</td></tr>
+    <tr><td><b>5 &ndash; 9</b></td><td>+ Snare Drum (lively herding groove)</td></tr>
+    <tr><td><b>10 &ndash; 14</b></td><td>+ Warm Strings Pad (rich harmony)</td></tr>
+    <tr><td><b>15 &ndash; 19</b></td><td>+ Guitar / Banjo / Harp / Harpsichord Arp</td></tr>
+    <tr><td><b>20 &ndash; 24</b></td><td>+ Full Lead Melody (Fiddle / Accordion / Horn / Brass!)</td></tr>
+  </table>
+  <h3>2. 8-Channel Stereo PSG (Spatial SFX)</h3>
+  <p>Panned left-to-right across the stereo field by on-screen X position: rising D-major pentatonic chimes as each sheep enters the pen, wolf sawtooth rumbles, crow flutter sweeps, hiker startle whistles, countdown ticks, and serene sunlit meadow birdsong.</p>
+  <h3>3. 11,025 Hz Sampled PCM (PCM:11025,8,1)</h3>
+  <p>Formant-synthesized animal vocalizations streamed non-blocking from <b>ROM:pcm.bin</b>: crisp Border Collie barks, vibrating ewe &amp; lamb bleats, wolf snarl-howls, crow <i>CAW-CAW!</i>, hiker <i>HEY!</i>, and the wooden gate slam.</p>
+  <div class="folio">12</div>
+</section>
+
+<!-- ==================== 13. STRATEGY GUIDE ==================== -->
+<section class="page">
+  <h2>Shepherd's Strategy Guide</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <ul>
+    <li><b>Gather Before You Drive.</b> A scattered flock spills everywhere. Sweep wide around the outer strays first to form one compact herd on the left side of the meadow.</li>
+    <li><b>Work From Behind.</b> Sheep bolt straight away from the dog. To guide them east into the gate, stay west of the flock and arc smoothly behind them.</li>
+    <li><b>Go Wide, Never Through.</b> Charging straight through the middle splits the flock in two. Always flank wide around the edges.</li>
+    <li><b>Bark From Afar, Crouch at the Gate.</b> A long-range bark turns a drifting flock without scattering it. Near the narrow pen entrance, hold <b>Crouch</b> to walk the last few sheep cleanly through the posts.</li>
+    <li><b>Fetch Behind the Pen Safely.</b> If strays slip into the right-hand lane behind the pen, run behind the fence to push them out — the wooden fences keep your already-penned sheep calm and safe!</li>
+    <li><b>Watch the Hiker's Beeline.</b> As soon as <b>HIKER</b> lights up, intercept them before they plant in the doorway — one bark clears the gate cleanly.</li>
+    <li><b>Guard the Pen Against Crows.</b> On Hills and above, hear a <i>CAW-CAW!</i> when you have sheep penned? Sprint to the pen and bark upward immediately before the crow flushes your flock back out.</li>
+    <li><b>Meet the Wolf Head-On.</b> Don't wait for the wolf to reach your herd — charge right into its path and bark to send it sprinting back to the hedgerows.</li>
+  </ul>
+  <div class="tip">
+    <b>Chaos Ram Tip:</b> The two tan horned rams won't budge for a silent approach. Give a crisp mid-range bark to wake them into the main flow!
+  </div>
+  <div class="folio">13</div>
+</section>
+
+<!-- ==================== 14. TECHNICAL NOTES ==================== -->
+<section class="page">
+  <h2>Picocomputer 6502 Tech Notes</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p>Ported from Jason Rowe's Atari 7800 + AstroCart original and rebuilt natively in C with <b>LLVM-MOS</b> for the Picocomputer 6502 (RP6502).</p>
+  <h3>3-Plane 4bpp VGA Pipeline (Zero Mode 1)</h3>
+  <table>
+    <tr><th>Plane</th><th>Hardware Mode</th><th>Contents</th></tr>
+    <tr><td><b>Plane 0</b></td><td>Mode 2 (8&times;8 4bpp)</td><td>Sunlit multi-tile grass meadow, wildflowers, hedgerows, dirt path, 3D wooden pen &amp; barnwood plaques.</td></tr>
+    <tr><td><b>Plane 1</b></td><td>Mode 5 (48 Sprites)</td><td>24 sheep/rams, 6-frame Border Collie, directional bark arcs, wolf, hiker, 2 crows + ground shadows, FX pops.</td></tr>
+    <tr><td><b>Plane 2</b></td><td>Mode 2 (6 Palette Bands)</td><td>Sculpted 4bpp SHEEPDOG title logo, custom bevelled arcade pixel font, HUD icons &amp; modals.</td></tr>
+  </table>
+  <h3>Real-Time Flock &amp; Audio Architecture</h3>
+  <ul>
+    <li><b>Fixed-Point Boids:</b> 8.8 fixed-point positions &amp; velocities with 256-entry sine/atan2 lookup tables and overflow-safe 32-bit trig scaling, steering 2 sheep per frame (5 Hz per sheep) for authentic 7800 inertia.</li>
+    <li><b>Zero-Stall Streaming Audio:</b> VGM OPL2 tracks stream from <code>ROM:</code> with per-channel dynamic voice masking, while 8-channel stereo PSG runs via XRAM registers and 11,025 Hz PCM streams non-blocking via <code>PCM:11025,8,1</code>.</li>
+    <li><b>Persistent Storage:</b> High-score best times for all four stages and last-selected difficulty persist in <code>SAVE:sheepdog.dat</code>.</li>
+  </ul>
+  <div class="folio">14</div>
+</section>
+
+<!-- ==================== 15. BEST TIMES LOG ==================== -->
+<section class="page">
+  <h2>Shepherd's Log</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p style="font-size:0.88em;color:var(--muted)">RP6502 automatically saves your fastest time per stage to <b>SAVE:sheepdog.dat</b>. Record your favourite farm records below:</p>
+  <table class="log">
+    <tr><th>Stage</th><th>Date</th><th>Time</th><th>Notes</th></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <div class="folio">15</div>
+</section>
+
+<!-- ==================== 16. BACK COVER ==================== -->
+<section class="page back">
+  <h2>Sheepdog &middot; RP6502</h2>
+  <div class="stripes"><i></i><i></i><i></i></div>
+  <p><b>Twenty-four sheep, four wild pastures, and one fearless border collie to bring them home.</b></p>
+  <div class="grid4">
+    <img src="img/title.png" alt="Title meadow">
+    <img src="img/bark.png" alt="Border collie barking">
+    <img src="img/chaos.png" alt="Chaos hazards">
+    <img src="img/won.png" alt="All 24 penned">
+  </div>
+  <ul>
+    <li><b>Living Boids Flock:</b> 24 autonomous sheep with cohesion, alignment, separation, and alarm spread</li>
+    <li><b>100% Custom 4bpp VGA Art:</b> Sunlit wildflower meadows, wooden pen, and expressive Mode 5 sprites</li>
+    <li><b>Four Escalating Stages:</b> Meadow, Hills, Highlands &amp; Chaos with Crows, Hikers, Wolves &amp; Horned Rams</li>
+    <li><b>Triple-Engine Hardware Audio:</b> 4 unique OPL2 stage tracks + 8-channel Stereo PSG + 11 kHz PCM animal SFX</li>
+  </ul>
+  <p class="small">
+    <b>SHEEPDOG: HERD THEM HOME (Picocomputer 6502)</b><br>
+    Enhanced RP6502 port of Sheepdog (Atari 7800). Built with LLVM-MOS &amp; RP6502 SDK.<br>
+    Licensed under GPL-3.0 &middot; Jason Rowe, 2026.
+  </p>
+  <div class="folio" style="color:#a9bd8e">16</div>
+</section>
+
+</body>
+</html>
