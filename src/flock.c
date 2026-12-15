@@ -14,12 +14,12 @@ flock_state_t g_fl;
 #define SEP_DIST        15
 #define K_SEP           24
 #define FEAR_NORM       54   /* ~4.5-5 sheep-lengths (matches 7800 manual) */
-#define FEAR_CROUCH     30   /* creep right up to nudge gently */
+#define FEAR_CROUCH     26   /* creep right up to nudge gently without spooking! */
 #define FEAR_BARK      104   /* nearly 2x normal reach for 2/3 second! */
 #define ALARM_FRAMES   120u
 #define V_RUN          320   /* 1.25 px/frame alarmed gallop */
 #define V_PANIC        410   /* 1.60 px/frame sheer terror bolt from wolf! */
-#define V_WALK          68   /* 0.27 px/frame calm grazing */
+#define V_WALK          68   /* 0.27 px/frame calm grazing / crouch nudge */
 #define V_WANDER        42   /* lively calm meandering on open meadow */
 #define WANDER_CHANCE   20u  /* ~7.8% per steer -> sheep drift if left alone */
 #define EDGE_MARGIN     18
@@ -667,7 +667,8 @@ static void steer_one(uint8_t idx)
         int16_t dx_dog = (int16_t)(g_fl.dog.x >> 8);
         int16_t dy_dog = (int16_t)(g_fl.dog.y >> 8);
         bool shielded = s->in_pen && dog_shielded_from_pen(dx_dog, dy_dog);
-        int16_t reach = g_fl.dog.bark_t ? FEAR_BARK : (g_fl.dog.crouch ? FEAR_CROUCH : FEAR_NORM);
+        bool dog_crouching = (g_fl.dog.crouch != 0u && g_fl.dog.bark_t == 0u);
+        int16_t reach = g_fl.dog.bark_t ? FEAR_BARK : (dog_crouching ? FEAR_CROUCH : FEAR_NORM);
         if (s->in_pen && reach > 40)
             reach = 40; /* Cozy penned sheep only stir if dog is right at/in the gate! */
         int16_t ddx = (int16_t)(dx_dog - cx);
@@ -677,30 +678,40 @@ static void steer_one(uint8_t idx)
             /* Stubborn Rams on CHAOS resist normal dog approach unless barking! */
             bool ram_resist = (s->is_ram && g_fl.dog.bark_t == 0u && dist > 18u);
             if (!ram_resist) {
-                uint8_t prev_al = s->alarm;
-                s->alarm = s->in_pen ? 48u : ALARM_FRAMES;
                 uint8_t away = (uint8_t)(atan2_256(ddy, ddx) ^ 0x80u);
-                /* Organic sheep individuality: slight scatter normally, wider panic if barked close-up! */
-                int8_t jitter;
-                int16_t mult = 8;
-                if (g_fl.dog.bark_t > 0u && dist < 50u && !s->in_pen) {
-                    jitter = (int8_t)((rng_byte() & 31u) - 16);
-                    mult = 10;
+                if (dog_crouching) {
+                    /* Stealthy crouch nudge: calmly step aside at walking speed —
+                     * NEVER triggers alarm, panic contagion, or running! */
+                    int16_t mag = (int16_t)(((int16_t)reach - (int16_t)dist) * 6);
+                    if (s->in_pen)
+                        mag = div_trunc_2(mag);
+                    fx = (int16_t)(fx + mul_cos256(away, mag));
+                    fy = (int16_t)(fy + mul_sin256(away, mag));
                 } else {
-                    jitter = (int8_t)((rng_byte() & 15u) - 8);
-                }
-                away = (uint8_t)(away + (uint8_t)jitter);
-                int16_t mag = (int16_t)(((int16_t)reach - (int16_t)dist) * mult);
-                if (s->in_pen)
-                    mag = div_trunc_2(mag);
-                else if (s->is_ram && g_fl.dog.bark_t == 0u)
-                    mag = div_trunc_2(mag);
-                fx = (int16_t)(fx + mul_cos256(away, mag));
-                fy = (int16_t)(fy + mul_sin256(away, mag));
-                if (prev_al < 20u && g_fl.bleat_cd == 0u) {
-                    g_fl.events |= FEV_BLEAT;
-                    g_fl.ev_x = cx;
-                    g_fl.bleat_cd = (uint8_t)(48u + rng_mod(45u));
+                    uint8_t prev_al = s->alarm;
+                    s->alarm = s->in_pen ? 48u : ALARM_FRAMES;
+                    /* Organic sheep individuality: slight scatter normally, wider panic if barked close-up! */
+                    int8_t jitter;
+                    int16_t mult = 8;
+                    if (g_fl.dog.bark_t > 0u && dist < 50u && !s->in_pen) {
+                        jitter = (int8_t)((rng_byte() & 31u) - 16);
+                        mult = 10;
+                    } else {
+                        jitter = (int8_t)((rng_byte() & 15u) - 8);
+                    }
+                    away = (uint8_t)(away + (uint8_t)jitter);
+                    int16_t mag = (int16_t)(((int16_t)reach - (int16_t)dist) * mult);
+                    if (s->in_pen)
+                        mag = div_trunc_2(mag);
+                    else if (s->is_ram && g_fl.dog.bark_t == 0u)
+                        mag = div_trunc_2(mag);
+                    fx = (int16_t)(fx + mul_cos256(away, mag));
+                    fy = (int16_t)(fy + mul_sin256(away, mag));
+                    if (prev_al < 20u && g_fl.bleat_cd == 0u) {
+                        g_fl.events |= FEV_BLEAT;
+                        g_fl.ev_x = cx;
+                        g_fl.bleat_cd = (uint8_t)(48u + rng_mod(45u));
+                    }
                 }
             }
         } else if (!s->in_pen && max_alm > 24u) {
@@ -799,22 +810,20 @@ static void steer_one(uint8_t idx)
                 desx = (int16_t)(desx + (PEN_X0 + 22 - cx) * 6);
         }
     } else if (!wolf_panic) {
-        bool on_gate_patch = (!g_fl.title_mode && !g_fl.gate_shut && g_fl.hiker.active != 2u &&
-                              cx >= PEN_X0 - 38 && cx <= PEN_X0 + 4 &&
-                              cy >= GATE_Y0 - 10 && cy <= GATE_Y1 + 10);
-        if (!on_gate_patch) {
-            desx = (int16_t)(desx + div_trunc_4((int16_t)(g_fl.flock_gx - cx)));
-            desy = (int16_t)(desy + div_trunc_4((int16_t)(g_fl.flock_gy - cy)));
-            if (!g_fl.title_mode && cx > PEN_X1 - 6) {
-                /* Discourage unpenned sheep from camping in the narrow back lane behind the pen */
-                fx = (int16_t)(fx - 80);
-                fy = (int16_t)(fy + ((cy < PEN_CY) ? -50 : 50));
+        desx = (int16_t)(desx + div_trunc_4((int16_t)(g_fl.flock_gx - cx)));
+        desy = (int16_t)(desy + div_trunc_4((int16_t)(g_fl.flock_gy - cy)));
+        if (!g_fl.title_mode && !g_fl.gate_shut && g_fl.hiker.active != 2u) {
+            /* Subtle gate-threshold gravity ONLY on the narrow dirt patch directly in front
+             * of the 32px opening — gently tips lined-up sheep inside without vacuuming! */
+            if (cx >= PEN_X0 - 20 && cx <= PEN_X0 + 2 &&
+                cy >= GATE_Y0 && cy <= GATE_Y1) {
+                fx = (int16_t)(fx + 45);
+                fy = (int16_t)(fy + (int16_t)(PEN_CY - cy));
+            } else if (cx > PEN_X1 - 4) {
+                /* Mild drift out of the narrow back lane behind the pen */
+                fx = (int16_t)(fx - 45);
+                fy = (int16_t)(fy + ((cy < PEN_CY) ? -30 : 30));
             }
-        } else {
-            /* Friendly pen-entrance gravity on the worn dirt approach patch:
-             * sheep on the patch see the cozy open pen and naturally funnel right inside! */
-            fx = (int16_t)(fx + 140);
-            fy = (int16_t)(fy + (int16_t)(PEN_CY - cy) * 4);
         }
     }
 
