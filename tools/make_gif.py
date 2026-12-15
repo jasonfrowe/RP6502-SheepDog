@@ -120,18 +120,18 @@ def main() -> None:
         for i in range(23):
             sx = 228 + (i % 6) * 8
             sy = 94 + (i // 6) * 18
-            off = i * 17
+            off = i * 18
             lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             lines.append(f"poke (g_fl + {off} + 8) 0 0 0 0")
         # Sheep 23 just outside the gate at (184, 128), dog behind it at (154, 128)
-        off23 = 23 * 17
+        off23 = 23 * 18
         lines += [
             f"poke (g_fl + {off23} + 0) 0 184 0 0",
             f"poke (g_fl + {off23} + 4) 0 128 0 0",
             f"poke (g_fl + {off23} + 8) 0 1 0 0",  # vx=+1.0 px/f into gate!
-            "poke (g_fl + 408 + 0) 0 152 0 0",
-            "poke (g_fl + 408 + 4) 0 128 0 0",
+            "poke (g_fl + 432 + 0) 0 152 0 0",
+            "poke (g_fl + 432 + 4) 0 128 0 0",
             "press right",
         ]
         idx = emit_capture(lines, fdir, idx, 42, step=3)

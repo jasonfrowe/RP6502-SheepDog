@@ -153,7 +153,7 @@ def capture_screenshots() -> None:
         for i in range(24):
             sx = 228 + (i % 6) * 8
             sy = 96 + (i // 6) * 18
-            off = i * 17
+            off = i * 18
             win_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             win_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             win_lines.append(f"poke (g_fl + {off} + 8) 0 0 0 0")
@@ -191,18 +191,18 @@ def capture_screenshots() -> None:
         for i in range(19):
             sx = 232 + (i % 5) * 9
             sy = 96 + (i // 5) * 18
-            off = i * 17
+            off = i * 18
             drive_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             drive_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             drive_lines.append(f"poke (g_fl + {off} + 8) 0 0 0 0")
         for k, (sx, sy) in enumerate(((176, 118), (184, 128), (194, 124), (186, 138), (170, 130))):
-            off = (19 + k) * 17
+            off = (19 + k) * 18
             drive_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             drive_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             drive_lines.append(f"poke (g_fl + {off} + 8) 0 1 0 0")
         drive_lines += [
-            "poke (g_fl + 408 + 0) 0 132 0 0",
-            "poke (g_fl + 408 + 4) 0 128 0 0",
+            "poke (g_fl + 432 + 0) 0 132 0 0",
+            "poke (g_fl + 432 + 4) 0 128 0 0",
             "poke clk_secs 64 0",
             "press right", "run 12", "release right",
             f'shot "{IMG_DIR}/drive.png"',
@@ -214,7 +214,7 @@ def capture_screenshots() -> None:
         for i in range(19):
             sx = 232 + (i % 5) * 9
             sy = 96 + (i // 5) * 18
-            off = i * 17
+            off = i * 18
             over_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             over_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
         over_lines += [

@@ -53,6 +53,7 @@ typedef struct {
     uint8_t alarm;   /* alarm timer */
     uint8_t in_pen;  /* 1 if inside pen */
     uint8_t is_ram;  /* 1 for stubborn horned ram on CHAOS */
+    uint8_t stun;    /* >0: frozen in fright after wolf contact (frames left) */
 } sheep_t;
 
 typedef struct {

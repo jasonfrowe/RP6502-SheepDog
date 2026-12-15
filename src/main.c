@@ -109,10 +109,13 @@ static void render_sprites(void)
         const sheep_t *s = &g_fl.sheep[i];
         uint8_t opt = (uint8_t)(MODE5_4BPP | (s->face ? MODE5_HFLIP : 0u));
         uint8_t pal = s->is_ram ? PAL_RAM : PAL_SHEEP;
+        int16_t sx = (int16_t)(s->x >> 8) - 6;
+        if (s->stun > 0u)
+            sx += ((frame_cnt & 2u) ? 1 : -1); /* Visible trembling shiver while stunned! */
         spr_place((uint8_t)(SPR_SHEEP_BASE + i),
                   (uint16_t)(XRAM_IMG_SHEEP + (uint16_t)s->frame * SHEEP_FRAME_BYTES),
                   pal, MODE5_SIZE(SHEEP_W, SHEEP_H), opt,
-                  (int16_t)(s->x >> 8) - 6, (int16_t)(s->y >> 8) - 6);
+                  sx, (int16_t)(s->y >> 8) - 6);
     }
 
     /* 24: Border Collie Sheepdog */

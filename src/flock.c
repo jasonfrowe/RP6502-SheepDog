@@ -208,8 +208,8 @@ static void apply_bark_shockwave(int16_t dx_dog, int16_t dy_dog)
     bool shielded = dog_shielded_from_pen(dx_dog, dy_dog);
     for (uint8_t i = 0; i < NSHEEP; i++) {
         sheep_t *s = &g_fl.sheep[i];
-        /* Penned sheep feel safe behind the wooden fences when dog is behind/beside pen */
-        if (s->in_pen && shielded)
+        /* Stunned sheep are frozen in fright; penned sheep are shielded behind fences */
+        if (s->stun > 0u || (s->in_pen && shielded))
             continue;
         int16_t sx = (int16_t)(s->x >> 8);
         int16_t sy = (int16_t)(s->y >> 8);
@@ -569,12 +569,27 @@ static void update_hazards(void)
             }
 
             if (w->active == 1u) {
-                /* Charge right into the unpenned flock (or rush the open gate if 18+ penned!) */
-                bool raid_gate = (g_fl.penned >= 18u);
-                int16_t tx = raid_gate ? (PEN_X0 - 6) : g_fl.flock_gx;
-                int16_t ty = raid_gate ? PEN_CY : g_fl.flock_gy;
+                /* Lock onto the nearest unpenned, unstunned sheep (or gate if 18+ penned!) */
+                int16_t tx = (g_fl.penned >= 18u) ? (PEN_X0 - 6) : g_fl.flock_gx;
+                int16_t ty = (g_fl.penned >= 18u) ? PEN_CY : g_fl.flock_gy;
+                if (g_fl.penned < 18u) {
+                    uint16_t best_d = 0xFFFFu;
+                    for (uint8_t si = 0; si < NSHEEP; si++) {
+                        const sheep_t *s = &g_fl.sheep[si];
+                        if (s->in_pen || s->stun > 0u)
+                            continue;
+                        int16_t sx = (int16_t)(s->x >> 8);
+                        int16_t sy = (int16_t)(s->y >> 8);
+                        uint16_t sd = hypot16((int16_t)(sx - wx), (int16_t)(sy - wy));
+                        if (sd < best_d) {
+                            best_d = sd;
+                            tx = sx;
+                            ty = sy;
+                        }
+                    }
+                }
                 uint8_t ang = atan2_256((int16_t)(ty - wy), (int16_t)(tx - wx));
-                int16_t wspd = (g_fl.difficulty == DIFF_CHAOS) ? 295 : 250;
+                int16_t wspd = (g_fl.difficulty == DIFF_CHAOS) ? 370 : 330;
                 int16_t desx = mul_cos256(ang, wspd);
                 int16_t desy = mul_sin256(ang, wspd);
                 w->vx = (int16_t)(w->vx + div_trunc_4((int16_t)(desx - w->vx)));
@@ -586,6 +601,26 @@ static void update_hazards(void)
                 w->x += w->vx;
                 w->y += w->vy;
                 hold_bounds_and_pen(&w->x, &w->y, &w->vx, &w->vy, ox, oy, true);
+
+                /* Wolf contact STUNS unpenned sheep for 4 seconds (240 frames)! */
+                wx = (int16_t)(w->x >> 8);
+                wy = (int16_t)(w->y >> 8);
+                for (uint8_t si = 0; si < NSHEEP; si++) {
+                    sheep_t *s = &g_fl.sheep[si];
+                    if (s->in_pen || s->stun > 0u)
+                        continue;
+                    int16_t sx = (int16_t)(s->x >> 8);
+                    int16_t sy = (int16_t)(s->y >> 8);
+                    if (hypot16((int16_t)(sx - wx), (int16_t)(sy - wy)) < 16u) {
+                        s->stun = 240u; /* 4.0 seconds frozen in fright! */
+                        s->vx = 0;
+                        s->vy = 0;
+                        s->frame = 4u;
+                        flock_spawn_pop(sx, (int16_t)(sy - 8), 2u, 28u);
+                        g_fl.events |= FEV_BLEAT;
+                        g_fl.ev_x = sx;
+                    }
+                }
 
                 if (w->timer > 0u && --w->timer == 0u)
                     w->active = 2u;
@@ -615,6 +650,12 @@ static void update_hazards(void)
 static void steer_one(uint8_t idx)
 {
     sheep_t *s = &g_fl.sheep[idx];
+    if (s->stun > 0u) {
+        s->vx = 0;
+        s->vy = 0;
+        s->frame = 4u;
+        return;
+    }
     int16_t cx = (int16_t)(s->x >> 8);
     int16_t cy = (int16_t)(s->y >> 8);
 
@@ -773,15 +814,15 @@ static void steer_one(uint8_t idx)
             int16_t hdx = (int16_t)(hx - cx);
             int16_t hdy = (int16_t)(hy - cy);
             uint16_t hd = hypot16(hdx, hdy);
-            if (hd < 64u) {
-                if (s->alarm < 100u) s->alarm = 100u;
+            if (hd < 88u) {
+                if (s->alarm < 110u) s->alarm = 110u;
                 uint8_t away = (uint8_t)((atan2_256(hdy, hdx) ^ 0x80u) + (uint8_t)((rng_byte() & 15u) - 8));
-                int16_t mag = (int16_t)((64 - (int16_t)hd) * 10);
+                int16_t mag = (int16_t)((88 - (int16_t)hd) * 12);
                 fx = (int16_t)(fx + mul_cos256(away, mag));
                 fy = (int16_t)(fy + mul_sin256(away, mag));
-                /* Standing in the pen entrance actively turns approaching sheep back left! */
-                if (g_fl.hiker.active == 2u && cx < PEN_X0 + 4)
-                    fx = (int16_t)(fx - 200);
+                /* Hiker planted at/near the pen entrance seals off entry completely! */
+                if ((g_fl.hiker.active == 2u || hx >= PEN_X0 - 28) && cx < PEN_X0 + 6)
+                    fx = (int16_t)(fx - 260);
             }
         }
     }
@@ -812,7 +853,9 @@ static void steer_one(uint8_t idx)
     } else if (!wolf_panic) {
         desx = (int16_t)(desx + div_trunc_4((int16_t)(g_fl.flock_gx - cx)));
         desy = (int16_t)(desy + div_trunc_4((int16_t)(g_fl.flock_gy - cy)));
-        if (!g_fl.title_mode && !g_fl.gate_shut && g_fl.hiker.active != 2u) {
+        bool hiker_near_gate = (g_fl.hiker.active >= 1u && g_fl.hiker.active <= 3u &&
+                                (int16_t)(g_fl.hiker.x >> 8) >= PEN_X0 - 52);
+        if (!g_fl.title_mode && !g_fl.gate_shut && !hiker_near_gate) {
             /* Subtle gate-threshold gravity ONLY on the narrow dirt patch directly in front
              * of the 32px opening — gently tips lined-up sheep inside without vacuuming! */
             if (cx >= PEN_X0 - 20 && cx <= PEN_X0 + 2 &&
@@ -911,19 +954,26 @@ void flock_tick(void)
         int16_t ox = (int16_t)(s->x >> 8);
         int16_t oy = (int16_t)(s->y >> 8);
 
-        s->x += s->vx;
-        s->y += s->vy;
-        hold_bounds_and_pen(&s->x, &s->y, &s->vx, &s->vy, ox, oy, !g_fl.title_mode);
+        if (s->stun > 0u) {
+            s->stun--;
+            s->vx = 0;
+            s->vy = 0;
+            s->frame = 4u;
+        } else {
+            s->x += s->vx;
+            s->y += s->vy;
+            hold_bounds_and_pen(&s->x, &s->y, &s->vx, &s->vy, ox, oy, !g_fl.title_mode);
 
-        /* Hiker standing across the pen entrance physically blocks sheep from slipping past! */
-        if (!g_fl.title_mode && g_fl.hiker.active == 2u && !s->in_pen) {
-            int16_t hx = (int16_t)(g_fl.hiker.x >> 8);
-            int16_t hy = (int16_t)(g_fl.hiker.y >> 8);
-            int16_t sxn = (int16_t)(s->x >> 8);
-            int16_t syn = (int16_t)(s->y >> 8);
-            if (iabs16((int16_t)(sxn - hx)) < 14 && iabs16((int16_t)(syn - hy)) < 18) {
-                s->x = (int32_t)ox << 8;
-                if (s->vx > 0) s->vx = (int16_t)(-s->vx);
+            /* Hiker standing across the pen entrance seals off the entire doorway! */
+            if (!g_fl.title_mode && g_fl.hiker.active == 2u && !s->in_pen) {
+                int16_t hx = (int16_t)(g_fl.hiker.x >> 8);
+                int16_t hy = (int16_t)(g_fl.hiker.y >> 8);
+                int16_t sxn = (int16_t)(s->x >> 8);
+                int16_t syn = (int16_t)(s->y >> 8);
+                if (iabs16((int16_t)(sxn - hx)) < 22 && iabs16((int16_t)(syn - hy)) < 28) {
+                    s->x = (int32_t)ox << 8;
+                    if (s->vx > 0) s->vx = (int16_t)(-s->vx);
+                }
             }
         }
 

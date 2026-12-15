@@ -142,37 +142,44 @@ shot "{out}/shot_chaos.png"
         run_emu(chaos_script, save_file=sav, seed=77, mute=True)
 
         # 3. Physics verification: Bark radial scatter (close) + long-range turn (far)
-        #    AND Crow/Hiker entering central pasture near the flock/pen gate!
-        # sheep_t = 17 B (24*17 = 408 B)
-        # dog_t   = 19 B at offset 408: x(4), y(4), vx(2), vy(2), face(1), frame(1), bark_t(1), ...
-        # wolf_t  = 18 B at offset 427
-        # crow[0] = 19 B at offset 445: active(1), face(1), step(1), alert_t(1), orbit_dir(1), x(4), y(4)...
-        # crow[1] = 19 B at offset 464
-        # hiker   = 22 B at offset 483: active(1), face(1), step(1), alert_t(1), x(4), y(4)...
+        #    AND Crow/Hiker/Wolf behavior!
+        # sheep_t = 18 B (24*18 = 432 B): x(4), y(4), vx(2), vy(2), face(1), frame(1), alarm(1), in_pen(1), is_ram(1), stun(1)
+        # dog_t   = 19 B at offset 432
+        # wolf_t  = 18 B at offset 451
+        # crow[0] = 19 B at offset 469
+        # crow[1] = 19 B at offset 488
+        # hiker   = 22 B at offset 507
+        # pops[4] = 24 B at offset 529 -> difficulty(553), title(554), gate(555), penned(556)
+        S_STRIDE = 18
+        OFF_DOG = 432
+        OFF_WOLF = 451
+        OFF_CROW0 = 469
+        OFF_HIKER = 507
+        OFF_PENNED = 556
+
         bark_lines = [
             "run 15",
             "press z", "run 2", "release z", "run 10",
             # Place dog at (110, 128), zero velocity
-            "poke (g_fl + 408 + 0) 0 110 0 0",
-            "poke (g_fl + 408 + 4) 0 128 0 0",
-            "poke (g_fl + 408 + 8) 0 0 0 0",
+            f"poke (g_fl + {OFF_DOG} + 0) 0 110 0 0",
+            f"poke (g_fl + {OFF_DOG} + 4) 0 128 0 0",
+            f"poke (g_fl + {OFF_DOG} + 8) 0 0 0 0",
             # Sheep 0..3 around dog at dist=30 (L, R, U, D), Sheep 4 far right at dist=80
-            "poke (g_fl + 0*17 + 0) 0 80 0 0",  "poke (g_fl + 0*17 + 4) 0 128 0 0", "poke (g_fl + 0*17 + 8) 0 0 0 0",
-            "poke (g_fl + 1*17 + 0) 0 140 0 0", "poke (g_fl + 1*17 + 4) 0 128 0 0", "poke (g_fl + 1*17 + 8) 0 0 0 0",
-            "poke (g_fl + 2*17 + 0) 0 110 0 0", "poke (g_fl + 2*17 + 4) 0 98 0 0",  "poke (g_fl + 2*17 + 8) 0 0 0 0",
-            "poke (g_fl + 3*17 + 0) 0 110 0 0", "poke (g_fl + 3*17 + 4) 0 158 0 0", "poke (g_fl + 3*17 + 8) 0 0 0 0",
-            "poke (g_fl + 4*17 + 0) 0 190 0 0", "poke (g_fl + 4*17 + 4) 0 128 0 0", "poke (g_fl + 4*17 + 8) 0 0 0 0",
+            f"poke (g_fl + {0*S_STRIDE} + 0) 0 80 0 0",  f"poke (g_fl + {0*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {0*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {1*S_STRIDE} + 0) 0 140 0 0", f"poke (g_fl + {1*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {1*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {2*S_STRIDE} + 0) 0 110 0 0", f"poke (g_fl + {2*S_STRIDE} + 4) 0 98 0 0",  f"poke (g_fl + {2*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {3*S_STRIDE} + 0) 0 110 0 0", f"poke (g_fl + {3*S_STRIDE} + 4) 0 158 0 0", f"poke (g_fl + {3*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {4*S_STRIDE} + 0) 0 190 0 0", f"poke (g_fl + {4*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {4*S_STRIDE} + 8) 0 0 0 0",
             # Trigger Bark and run 25 frames
             "press z", "run 2", "release z", "run 23",
-            "dump g_fl 85",
+            f"dump g_fl {5 * S_STRIDE}",
         ]
         bark_out = run_emu("\n".join(bark_lines) + "\n", save_file=Path(td) / "bark.sav", seed=11, mute=True)
-        # Parse dumped hex bytes for sheep 0..4
         raw_bytes = [int(tok, 16) for tok in bark_out.split() if len(tok) == 2]
-        assert len(raw_bytes) >= 85, f"Failed to parse g_fl dump: {bark_out}"
+        assert len(raw_bytes) >= 5 * S_STRIDE, f"Failed to parse g_fl dump: {bark_out}"
         spos = []
         for i in range(5):
-            b = bytes(raw_bytes[i * 17 : i * 17 + 8])
+            b = bytes(raw_bytes[i * S_STRIDE : i * S_STRIDE + 8])
             sx, sy = struct.unpack("<ii", b)
             spos.append((sx / 256.0, sy / 256.0))
         print("Bark test positions (start L=80,128 R=140,128 U=110,98 D=110,158 Far=190,128):")
@@ -184,30 +191,72 @@ shot "{out}/shot_chaos.png"
         assert spos[3][1] > 172.0, f"Close-down sheep did not bolt down: {spos[3]}"
         assert spos[4][0] > 195.0, f"Far (80px) sheep did not hear bark & move right: {spos[4]}"
 
-        # 3b. Verify Crouch stealth: dog crouched 16px from sheep gently nudges it WITHOUT alarming/running,
-        #     and a sheep 32px away doesn't bolt at all!
+        # 3b. Verify Crouch stealth: dog crouched 16px from sheep gently nudges it WITHOUT alarming/running!
         crouch_lines = [
             "run 15",
             "press z", "run 2", "release z", "run 10",
-            # Place dog at (100, 128), zero velocity, holding X (crouch)
-            "poke (g_fl + 408 + 0) 0 100 0 0",
-            "poke (g_fl + 408 + 4) 0 128 0 0",
-            "poke (g_fl + 408 + 8) 0 0 0 0",
-            # Sheep 0 right nearby (116, 128 -> dist=16 < FEAR_CROUCH=22), Sheep 1 at (132, 128 -> dist=32)
-            "poke (g_fl + 0*17 + 0) 0 116 0 0", "poke (g_fl + 0*17 + 4) 0 128 0 0", "poke (g_fl + 0*17 + 8) 0 0 0 0", "poke (g_fl + 0*17 + 14) 0",
-            "poke (g_fl + 1*17 + 0) 0 132 0 0", "poke (g_fl + 1*17 + 4) 0 128 0 0", "poke (g_fl + 1*17 + 8) 0 0 0 0", "poke (g_fl + 1*17 + 14) 0",
+            f"poke (g_fl + {OFF_DOG} + 0) 0 100 0 0",
+            f"poke (g_fl + {OFF_DOG} + 4) 0 128 0 0",
+            f"poke (g_fl + {OFF_DOG} + 8) 0 0 0 0",
+            f"poke (g_fl + {0*S_STRIDE} + 0) 0 116 0 0", f"poke (g_fl + {0*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {0*S_STRIDE} + 8) 0 0 0 0", f"poke (g_fl + {0*S_STRIDE} + 14) 0",
+            f"poke (g_fl + {1*S_STRIDE} + 0) 0 132 0 0", f"poke (g_fl + {1*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {1*S_STRIDE} + 8) 0 0 0 0", f"poke (g_fl + {1*S_STRIDE} + 14) 0",
             "press x", "run 30", "release x",
-            "dump g_fl 34",
+            f"dump g_fl {2 * S_STRIDE}",
         ]
         cr_out = run_emu("\n".join(crouch_lines) + "\n", save_file=Path(td) / "crouch.sav", seed=12, mute=True)
         cr_bytes = [int(tok, 16) for tok in cr_out.split() if len(tok) == 2]
         s0x, s0y = struct.unpack("<ii", bytes(cr_bytes[0:8]))
         s0_alm = cr_bytes[14]
-        s1x, s1y = struct.unpack("<ii", bytes(cr_bytes[17:25]))
-        s1_alm = cr_bytes[31]
+        s1x, s1y = struct.unpack("<ii", bytes(cr_bytes[S_STRIDE : S_STRIDE + 8]))
+        s1_alm = cr_bytes[S_STRIDE + 14]
         print(f"Crouch stealth check: near(116)->({s0x/256:.1f},{s0y/256:.1f}) alm={s0_alm}, mid(132)->({s1x/256:.1f},{s1y/256:.1f}) alm={s1_alm}")
         assert s0_alm == 0 and s1_alm == 0, f"Crouched dog triggered alarm! alm=({s0_alm},{s1_alm})"
         assert 117.0 <= s0x / 256.0 <= 128.0, f"Near sheep did not nudge gently: {s0x/256:.1f}"
+
+        # 3c. Verify Fast Wolf stuns contacted sheep (~4s) while nearby sheep scatter wildly!
+        wolf_lines = [
+            "run 15",
+            "press right", "run 2", "release right", "run 6",
+            "press right", "run 2", "release right", "run 6",
+            "peek g_diff 2",
+            "press z", "run 2", "release z", "run 10",
+            # Keep dog far away at bottom-left, put Wolf at (100, 128), Sheep 0 right next at (110, 128), Sheep 1 at (144, 128)
+            f"poke (g_fl + {OFF_DOG} + 0) 0 24 0 0", f"poke (g_fl + {OFF_DOG} + 4) 0 216 0 0",
+            f"poke (g_fl + {OFF_WOLF}) 1 0 0 0 0 100 0 0 0 128 0 0 0 0 0 0 200 1",
+            f"poke (g_fl + {0*S_STRIDE} + 0) 0 110 0 0", f"poke (g_fl + {0*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {0*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {1*S_STRIDE} + 0) 0 144 0 0", f"poke (g_fl + {1*S_STRIDE} + 4) 0 128 0 0", f"poke (g_fl + {1*S_STRIDE} + 8) 0 0 0 0",
+            "run 30",
+            f"dump g_fl {2 * S_STRIDE}",
+        ]
+        wf_out = run_emu("\n".join(wolf_lines) + "\n", save_file=Path(td) / "wolf.sav", seed=17, mute=True)
+        wf_bytes = [int(tok, 16) for tok in wf_out.split() if len(tok) == 2]
+        w_s0_stun = wf_bytes[17]
+        w_s1x, w_s1y = struct.unpack("<ii", bytes(wf_bytes[S_STRIDE : S_STRIDE + 8]))
+        w_dist = math.hypot(w_s1x / 256.0 - 144.0, w_s1y / 256.0 - 128.0)
+        print(f"Wolf stun + scatter check: contacted sheep stun={w_s0_stun}f, neighbour moved {w_dist:.1f}px to ({w_s1x/256:.1f},{w_s1y/256:.1f})")
+        assert w_s0_stun >= 180, f"Wolf did not stun contacted sheep! stun={w_s0_stun}"
+        assert w_dist > 14.0 and w_s1x / 256.0 > 154.0, f"Nearby sheep did not scatter from wolf! dist={w_dist:.1f}"
+
+        # 3d. Verify Hiker planted at pen entrance completely blocks sheep from entering the pen!
+        hiker_seal_lines = [
+            "run 15",
+            "press right", "run 2", "release right", "run 6",
+            "press z", "run 2", "release z", "run 10",
+            # Plant Hiker active=2 at (202, 128) right across the pen entrance
+            f"poke (g_fl + {OFF_HIKER}) 2 1 0 0 0 202 0 0 0 128 0 0 0 0 0 0 202 0 128 0 100 1",
+            # Put 4 sheep right in front of the gate trying to enter, with dog behind pushing right!
+            f"poke (g_fl + {0*S_STRIDE} + 0) 0 182 0 0", f"poke (g_fl + {0*S_STRIDE} + 4) 0 118 0 0",
+            f"poke (g_fl + {1*S_STRIDE} + 0) 0 186 0 0", f"poke (g_fl + {1*S_STRIDE} + 4) 0 124 0 0",
+            f"poke (g_fl + {2*S_STRIDE} + 0) 0 186 0 0", f"poke (g_fl + {2*S_STRIDE} + 4) 0 132 0 0",
+            f"poke (g_fl + {3*S_STRIDE} + 0) 0 182 0 0", f"poke (g_fl + {3*S_STRIDE} + 4) 0 138 0 0",
+            f"poke (g_fl + {OFF_DOG} + 0) 0 140 0 0", f"poke (g_fl + {OFF_DOG} + 4) 0 128 0 0",
+            "run 60",
+            f"dump (g_fl + {OFF_PENNED}) 1",
+        ]
+        hs_out = run_emu("\n".join(hiker_seal_lines) + "\n", save_file=Path(td) / "hseal.sav", seed=19, mute=True)
+        hs_pen = int(hs_out.strip().split()[-1], 16)
+        print(f"Hiker gate-seal check: {hs_pen}/4 entered while hiker blocked gate (expected 0)")
+        assert hs_pen == 0, f"Sheep slipped past gate-blocking hiker ({hs_pen} entered)!"
 
         # 4. Verify Hills hazards: Crow swoops into central pasture & Hiker marches to block pen gate!
         hills_lines = [
@@ -220,9 +269,8 @@ shot "{out}/shot_chaos.png"
         hills_lines.append("run 420")
         for _ in range(16):
             hills_lines.append("run 25")
-            hills_lines.append("dump (g_fl + 445) 60")
+            hills_lines.append(f"dump (g_fl + {OFF_CROW0}) 60")
         hills_out = run_emu("\n".join(hills_lines) + "\n", save_file=Path(td) / "hills.sav", seed=55, mute=True)
-        # Parse each 60-byte dump chunk: crow[0] at +0 (x at +5, y at +9), hiker at +38 (x at +42, y at +46)
         all_h = [int(tok, 16) for tok in hills_out.split() if len(tok) == 2]
         chunks = [bytes(all_h[i : i + 60]) for i in range(0, len(all_h) - 59, 60)]
         crow_central = False
@@ -248,19 +296,17 @@ shot "{out}/shot_chaos.png"
             "press right", "run 2", "release right", "run 6",
             "press z", "run 2", "release z", "run 10",
         ]
-        # Place 12 sheep inside the pen, and put crow[0] hovering at back of pen (x=260, y=128)
         for i in range(12):
             sx = 224 + (i % 4) * 14
             sy = 104 + (i // 4) * 20
-            off = i * 17
+            off = i * S_STRIDE
             crow_pen_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             crow_pen_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             crow_pen_lines.append(f"poke (g_fl + {off} + 8) 0 0 0 0")
-        # crow[0] at g_fl+445: active=2, face=1, step=0, alert=0, orbit=1, x=260<<8, y=128<<8, vx=0, vy=0, timer=250
         crow_pen_lines += [
-            "poke (g_fl + 445) 2 1 0 0 1 0 4 1 0 0 128 0 0 0 0 0 0 250 0",
+            f"poke (g_fl + {OFF_CROW0}) 2 1 0 0 1 0 4 1 0 0 128 0 0 0 0 0 0 250 0",
             "run 160",
-            "dump (g_fl + 532) 1",
+            f"dump (g_fl + {OFF_PENNED}) 1",
         ]
         cp_out = run_emu("\n".join(crow_pen_lines) + "\n", save_file=Path(td) / "crowpen.sav", seed=21, mute=True)
         pen_after = int(cp_out.strip().split()[-1], 16)
@@ -287,33 +333,29 @@ shot "{out}/shot_chaos.png"
         pen_hold_lines = [
             "run 15",
             "press z", "run 2", "release z", "run 10",
-            # Place dog behind the right fence of the pen (x=294, y=128)
-            "poke (g_fl + 408 + 0) 0 38 1 0",   # 294 = 0x0126 -> lo=0, mid=38, hi=1
-            "poke (g_fl + 408 + 4) 0 128 0 0",
+            f"poke (g_fl + {OFF_DOG} + 0) 0 38 1 0",
+            f"poke (g_fl + {OFF_DOG} + 4) 0 128 0 0",
         ]
-        # Place 12 sheep inside the pen (near gate & center) and 12 out in the left meadow
         for i in range(12):
             sx = 224 + (i % 4) * 14
             sy = 104 + (i // 4) * 20
-            off = i * 17
+            off = i * S_STRIDE
             pen_hold_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             pen_hold_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
             pen_hold_lines.append(f"poke (g_fl + {off} + 8) 0 0 0 0")
         for i in range(12, 24):
             sx = 50 + ((i - 12) % 4) * 16
             sy = 80 + ((i - 12) // 4) * 24
-            off = i * 17
+            off = i * S_STRIDE
             pen_hold_lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             pen_hold_lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
         pen_hold_lines += [
             "run 10",
-            # Bark & run up/down behind the pen for 120 frames
             "press z", "run 2", "release z",
             "press up", "run 40", "release up",
             "press z", "run 2", "release z",
             "press down", "run 76", "release down",
-            # Verify all 12 penned sheep remained safely inside! (g_fl.penned at offset 532)
-            "peek (g_fl + 532) 12",
+            f"peek (g_fl + {OFF_PENNED}) 12",
         ]
         run_emu("\n".join(pen_hold_lines) + "\n", save_file=Path(td) / "penhold.sav", seed=33, mute=True)
         print("Pen retention check (dog running & barking behind pen): 12/12 stayed penned!")
@@ -322,13 +364,12 @@ shot "{out}/shot_chaos.png"
         funnel_lines = [
             "run 15",
             "press z", "run 2", "release z", "run 10",
-            # Keep dog far away at bottom-left, place 4 calm sheep directly on the dirt patch (x=196..204, y=118..138)
-            "poke (g_fl + 0*17 + 0) 0 198 0 0", "poke (g_fl + 0*17 + 4) 0 118 0 0", "poke (g_fl + 0*17 + 8) 0 0 0 0",
-            "poke (g_fl + 1*17 + 0) 0 202 0 0", "poke (g_fl + 1*17 + 4) 0 124 0 0", "poke (g_fl + 1*17 + 8) 0 0 0 0",
-            "poke (g_fl + 2*17 + 0) 0 202 0 0", "poke (g_fl + 2*17 + 4) 0 132 0 0", "poke (g_fl + 2*17 + 8) 0 0 0 0",
-            "poke (g_fl + 3*17 + 0) 0 198 0 0", "poke (g_fl + 3*17 + 4) 0 138 0 0", "poke (g_fl + 3*17 + 8) 0 0 0 0",
+            f"poke (g_fl + {0*S_STRIDE} + 0) 0 198 0 0", f"poke (g_fl + {0*S_STRIDE} + 4) 0 118 0 0", f"poke (g_fl + {0*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {1*S_STRIDE} + 0) 0 202 0 0", f"poke (g_fl + {1*S_STRIDE} + 4) 0 124 0 0", f"poke (g_fl + {1*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {2*S_STRIDE} + 0) 0 202 0 0", f"poke (g_fl + {2*S_STRIDE} + 4) 0 132 0 0", f"poke (g_fl + {2*S_STRIDE} + 8) 0 0 0 0",
+            f"poke (g_fl + {3*S_STRIDE} + 0) 0 198 0 0", f"poke (g_fl + {3*S_STRIDE} + 4) 0 138 0 0", f"poke (g_fl + {3*S_STRIDE} + 8) 0 0 0 0",
             "run 160",
-            "dump (g_fl + 532) 1",
+            f"dump (g_fl + {OFF_PENNED}) 1",
         ]
         fn_out = run_emu("\n".join(funnel_lines) + "\n", save_file=Path(td) / "funnel.sav", seed=42, mute=True)
         fn_pen = int(fn_out.strip().split()[-1], 16)
@@ -336,16 +377,14 @@ shot "{out}/shot_chaos.png"
         assert fn_pen >= 2, f"Gate-patch gravity too weak ({fn_pen}/4 entered)!"
 
         # 5. Verify All 24 Penned Victory -> Gate shuts -> Best Time persisted to SAVE:sheepdog.dat!
-        # sheep_t stride = 17 bytes: x(4), y(4), vx(2), vy(2), face(1), frame(1), alarm(1), in_pen(1), is_ram(1)
         lines = [
             "run 15",
             "press z", "run 2", "release z", "run 70",  # clk_secs = 1
         ]
-        # Place all 24 sheep cleanly inside the pen (x=228..272, y=94..164)
         for i in range(24):
             sx = 230 + (i % 6) * 8
             sy = 96 + (i // 6) * 16
-            off = i * 17
+            off = i * S_STRIDE
             lines.append(f"poke (g_fl + {off} + 0) 0 {(sx & 255)} {(sx >> 8)} 0")
             lines.append(f"poke (g_fl + {off} + 4) 0 {(sy & 255)} {(sy >> 8)} 0")
         lines += [
