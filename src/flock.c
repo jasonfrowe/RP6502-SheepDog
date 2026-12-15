@@ -333,19 +333,16 @@ static void update_hazards(void)
             if (c->timer > 0u) {
                 c->timer--;
             } else {
-                /* Launch a crow from top/left/right diving straight toward the flock or gate! */
+                /* Launch a crow ONLY from the far left or top-left sky (NEVER from the right
+                 * edge on top of the pen!) so the player always has fair warning to intercept it! */
                 c->active = 1u;
                 c->orbit_dir = (rng_byte() & 1u) ? 1 : -1;
-                uint8_t edge = rng_mod(3u);
                 int16_t sx, sy;
-                if (edge == 0u) {
+                if (rng_byte() & 1u) {
                     sx = -8;
                     sy = (int16_t)(44 + rng_mod(140u));
-                } else if (edge == 1u) {
-                    sx = SCREEN_W + 8;
-                    sy = (int16_t)(44 + rng_mod(140u));
                 } else {
-                    sx = (int16_t)(40 + rng_mod(220u));
+                    sx = (int16_t)(16 + rng_mod(96u));
                     sy = 26;
                 }
                 c->x = (int32_t)sx << 8;
@@ -802,8 +799,23 @@ static void steer_one(uint8_t idx)
                 desx = (int16_t)(desx + (PEN_X0 + 22 - cx) * 6);
         }
     } else if (!wolf_panic) {
-        desx = (int16_t)(desx + div_trunc_4((int16_t)(g_fl.flock_gx - cx)));
-        desy = (int16_t)(desy + div_trunc_4((int16_t)(g_fl.flock_gy - cy)));
+        bool on_gate_patch = (!g_fl.title_mode && !g_fl.gate_shut && g_fl.hiker.active != 2u &&
+                              cx >= PEN_X0 - 38 && cx <= PEN_X0 + 4 &&
+                              cy >= GATE_Y0 - 10 && cy <= GATE_Y1 + 10);
+        if (!on_gate_patch) {
+            desx = (int16_t)(desx + div_trunc_4((int16_t)(g_fl.flock_gx - cx)));
+            desy = (int16_t)(desy + div_trunc_4((int16_t)(g_fl.flock_gy - cy)));
+            if (!g_fl.title_mode && cx > PEN_X1 - 6) {
+                /* Discourage unpenned sheep from camping in the narrow back lane behind the pen */
+                fx = (int16_t)(fx - 80);
+                fy = (int16_t)(fy + ((cy < PEN_CY) ? -50 : 50));
+            }
+        } else {
+            /* Friendly pen-entrance gravity on the worn dirt approach patch:
+             * sheep on the patch see the cozy open pen and naturally funnel right inside! */
+            fx = (int16_t)(fx + 140);
+            fy = (int16_t)(fy + (int16_t)(PEN_CY - cy) * 4);
+        }
     }
 
     if (s->alarm == 0u) {

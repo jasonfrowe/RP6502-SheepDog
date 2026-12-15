@@ -29,8 +29,8 @@
 #define PEN_Y1    180
 #define PEN_CX    248
 #define PEN_CY    128
-#define GATE_Y0   112
-#define GATE_Y1   144
+#define GATE_Y0   104
+#define GATE_Y1   152
 
 /* Sound/event flags produced by flock_tick(), consumed by main.c */
 #define FEV_BARK       0x0001u

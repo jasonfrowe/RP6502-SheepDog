@@ -12,8 +12,8 @@
 #define PEN_COL1  35u
 #define PEN_ROW0   9u
 #define PEN_ROW1  22u
-#define GATE_ROW0 14u
-#define GATE_ROW1 17u
+#define GATE_ROW0 13u
+#define GATE_ROW1 18u
 
 mode5_csprite_t spr[SPR_TOTAL_COUNT];
 

@@ -293,6 +293,23 @@ shot "{out}/shot_chaos.png"
         run_emu("\n".join(pen_hold_lines) + "\n", save_file=Path(td) / "penhold.sav", seed=33, mute=True)
         print("Pen retention check (dog running & barking behind pen): 12/12 stayed penned!")
 
+        # 4b2. Verify gate-entrance gravity: sheep on the dirt patch funnel cleanly into the pen!
+        funnel_lines = [
+            "run 15",
+            "press z", "run 2", "release z", "run 10",
+            # Keep dog far away at bottom-left (34, 204), place 4 calm sheep on the dirt patch (x=192..200, y=116..140)
+            "poke (g_fl + 0*17 + 0) 0 194 0 0", "poke (g_fl + 0*17 + 4) 0 116 0 0", "poke (g_fl + 0*17 + 8) 0 0 0 0",
+            "poke (g_fl + 1*17 + 0) 0 198 0 0", "poke (g_fl + 1*17 + 4) 0 124 0 0", "poke (g_fl + 1*17 + 8) 0 0 0 0",
+            "poke (g_fl + 2*17 + 0) 0 196 0 0", "poke (g_fl + 2*17 + 4) 0 132 0 0", "poke (g_fl + 2*17 + 8) 0 0 0 0",
+            "poke (g_fl + 3*17 + 0) 0 194 0 0", "poke (g_fl + 3*17 + 4) 0 140 0 0", "poke (g_fl + 3*17 + 8) 0 0 0 0",
+            "run 140",
+            "dump (g_fl + 532) 1",
+        ]
+        fn_out = run_emu("\n".join(funnel_lines) + "\n", save_file=Path(td) / "funnel.sav", seed=42, mute=True)
+        fn_pen = int(fn_out.strip().split()[-1], 16)
+        print(f"Gate-patch funnel gravity check: {fn_pen}/4 sheep wandered cleanly into pen!")
+        assert fn_pen >= 3, f"Gate-patch gravity too weak ({fn_pen}/4 entered)!"
+
         # 5. Verify All 24 Penned Victory -> Gate shuts -> Best Time persisted to SAVE:sheepdog.dat!
         # sheep_t stride = 17 bytes: x(4), y(4), vx(2), vy(2), face(1), frame(1), alarm(1), in_pen(1), is_ram(1)
         lines = [
