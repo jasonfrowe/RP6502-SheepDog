@@ -8,11 +8,9 @@
 #define IN_LEFT    0x0004u
 #define IN_RIGHT   0x0008u
 #define IN_BARK    0x0010u /* Button 1 / Fire: Z, J, Space, Enter, Pad A */
-#define IN_CROUCH  0x0020u /* Button 2 / Crouch: X, C, K, Shift, Pad B/X/Y */
-#define IN_PAUSE   0x0040u /* Pause / Quit modal: P, Esc, Pad Start */
-#define IN_RESTART 0x0080u /* Quick restart: R, Pad Select */
-#define IN_YES     0x0100u /* Confirm Yes: Y */
-#define IN_NO      0x0200u /* Confirm No: N */
+#define IN_CROUCH  0x0020u /* Button 2 / Crouch: X, C, K, Shift, Pad X/B */
+#define IN_PAUSE   0x0040u /* The pause: P, Esc, Pad Start */
+#define IN_BACK    0x0080u /* Back, on the menus: Esc, Backspace, Pad B */
 
 extern uint16_t in_held;
 extern uint16_t in_pressed;

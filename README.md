@@ -53,9 +53,10 @@ You're a border collie herding a flock of **24 fluffy sheep** across a sunlit me
 |---|---|---|
 | Run / Select Stage | D-Pad / Stick | Arrow Keys or `WASD` |
 | Bark (double reach + shoo hazards) / Start | `A` / `R1` | `Z`, `J`, `Space`, or `Enter` |
-| Crouch / Stalk quietly (hold) | `B` / `X` / `Y` / `L1` | `X`, `C`, `K`, or `Shift` |
-| Pause / Quit Confirmation Modal | `START` | `P` or `Esc` |
-| Quick New Field | `SELECT` | `R` |
+| Crouch / Stalk quietly (hold) | `X` / `B` / `L1` | `X`, `C`, `K`, or `Shift` |
+| Pause: a menu with a new field, and the title screen | `START` | `P` or `Esc` |
+| Menus: choose, back | `A`, `B` | `Enter`, `Esc` |
+| Leave the game | `QUIT`, on the title | `QUIT`, on the title |
 
 ## Building & Running
 

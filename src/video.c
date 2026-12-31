@@ -110,15 +110,15 @@ void video_set_mode(vid_mode_t mode)
         /* Plane 2: Sculpted SHEEPDOG logo + multi-color title menu (6 bands, ZERO Mode 1!) */
         video_set_ui_band_pal(0, PAL_LOGO);      /* rows 0..7: giant SHEEPDOG logo */
         video_set_ui_band_pal(1, PAL_TXT_WHITE); /* rows 8..10: subtitle */
-        video_set_ui_band_pal(2, PAL_TXT_GOLD);  /* rows 21..22: difficulty picker */
-        video_set_ui_band_pal(3, PAL_TXT_CYAN);  /* rows 23..24: difficulty tagline */
-        video_set_ui_band_pal(4, PAL_TXT_GREEN); /* rows 25..26: press fire prompt */
+        video_set_ui_band_pal(2, PAL_TXT_GOLD);  /* rows 19..20: difficulty picker */
+        video_set_ui_band_pal(3, PAL_TXT_CYAN);  /* rows 21..22: difficulty tagline */
+        video_set_ui_band_pal(4, PAL_TXT_GREEN); /* rows 23..26: START and QUIT */
         video_set_ui_band_pal(5, PAL_TXT_GOLD);  /* rows 27..29: best time & credits */
         reg_m2(UI_BAND_ADDR(0), 2,   0,  64);
         reg_m2(UI_BAND_ADDR(1), 2,  64,  88);
-        reg_m2(UI_BAND_ADDR(2), 2, 168, 184);
-        reg_m2(UI_BAND_ADDR(3), 2, 184, 200);
-        reg_m2(UI_BAND_ADDR(4), 2, 200, 216);
+        reg_m2(UI_BAND_ADDR(2), 2, 152, 168);
+        reg_m2(UI_BAND_ADDR(3), 2, 168, 184);
+        reg_m2(UI_BAND_ADDR(4), 2, 184, 216);
         reg_m2(UI_BAND_ADDR(5), 2, 216, 240);
     } else if (mode == VID_GAME) {
         /* Plane 0: Rustic barnwood HUD bar (0..24) + sunlit meadow & pen (24..240) */
@@ -141,9 +141,9 @@ void video_set_mode(vid_mode_t mode)
         /* Plane 2: HUD + multi-color pause menu (6 bands) */
         video_set_ui_band_pal(0, PAL_HUD);
         video_set_ui_band_pal(1, PAL_TXT_GOLD);  /* rows 9..11: PAUSED */
-        video_set_ui_band_pal(2, PAL_TXT_WHITE); /* rows 12..14: quit to title */
-        video_set_ui_band_pal(3, PAL_TXT_CYAN);  /* rows 15..16: restart field */
-        video_set_ui_band_pal(4, PAL_TXT_GREEN); /* rows 17..20: resume */
+        video_set_ui_band_pal(2, PAL_TXT_WHITE); /* rows 12..14: RESUME. pause_draw() lights the one that's chosen */
+        video_set_ui_band_pal(3, PAL_TXT_WHITE); /* rows 15..16: NEW FIELD */
+        video_set_ui_band_pal(4, PAL_TXT_WHITE); /* rows 17..20: TITLE SCREEN */
         reg_m2(UI_BAND_ADDR(0), 2,   0,  24);
         reg_m2(UI_BAND_ADDR(1), 2,  72,  96);
         reg_m2(UI_BAND_ADDR(2), 2,  96, 120);

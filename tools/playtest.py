@@ -87,16 +87,16 @@ wav "{wav_field}" 90
 dump xram:0x00B0 7
 shot "{out}/shot_meadow.png"
 
-# Test Pause modal (P) -> clock stays frozen, N resumes!
+# Test Pause modal (P) -> clock stays frozen, P resumes!
 press p
 run 2
 release p
 run 10
 peek g_state 2
 shot "{out}/shot_pause.png"
-press n
+press p
 run 2
-release n
+release p
 run 10
 peek g_state 1
 """

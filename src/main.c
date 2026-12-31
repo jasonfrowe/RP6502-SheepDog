@@ -1,6 +1,7 @@
 #include <rp6502.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "flock.h"
@@ -256,6 +257,14 @@ static void draw_game_hud(void)
 /* Title Screen                                                       */
 /* ------------------------------------------------------------------ */
 
+static uint8_t choice; /* the row that's chosen, on the title and in the pause */
+
+static void title_draw_menu(void)
+{
+    ui_center(23, choice ? "START" : "> START <");
+    ui_center(25, choice ? "> QUIT <" : "QUIT");
+}
+
 static void title_draw_diff(void)
 {
     char line[28];
@@ -266,8 +275,8 @@ static void title_draw_diff(void)
         line[k++] = *nm++;
     line[k++] = ' '; line[k++] = '>'; line[k] = '\0';
 
-    ui_center(21, line);
-    ui_center(23, diff_desc[g_diff]);
+    ui_center(19, line);
+    ui_center(21, diff_desc[g_diff]);
 
     uint16_t best = g_save.best_secs[g_diff];
     if (best != BEST_NONE) {
@@ -296,7 +305,9 @@ static void enter_title(void)
     ui_draw_logo(4, 1);
     ui_center(8, "HERD THEM HOME");
     title_draw_diff();
-    ui_center(29, "Z:BARK  X:CROUCH  P:PAUSE");
+    choice = 0u;
+    title_draw_menu();
+    ui_center(29, "A/Z:BARK  X:CROUCH  START/P:PAUSE");
 
     music_set_mask(0x7Fu);
     music_play(MUS_TITLE);
@@ -348,14 +359,6 @@ static void update_title(void)
         bird_cd = (uint8_t)(150u + rng_mod(100u));
     }
 
-    /* Blinking prompt */
-    if ((frame_cnt & 31u) == 0u) {
-        if (frame_cnt & 32u)
-            ui_center(25, "PRESS FIRE TO HERD");
-        else
-            ui_clear_row(25);
-    }
-
     if (in_pressed & IN_LEFT) {
         g_diff = (g_diff == 0u) ? (DIFF_COUNT - 1u) : (uint8_t)(g_diff - 1u);
         psg_menu_tick();
@@ -364,15 +367,43 @@ static void update_title(void)
         g_diff = (uint8_t)((g_diff + 1u) % DIFF_COUNT);
         psg_menu_tick();
         title_draw_diff();
-    } else if (in_pressed & IN_BARK) {
+    } else if (in_pressed & (IN_UP | IN_DOWN)) {
+        choice ^= 1u;
+        psg_menu_tick();
+        title_draw_menu();
+    } else if (in_pressed & IN_BACK) { /* It only points at QUIT: nobody leaves by accident */
+        choice = 1u;
+        psg_menu_tick();
+        title_draw_menu();
+    } else if ((in_pressed & (IN_BARK | IN_PAUSE)) && !choice) {
         psg_menu_tick();
         start_field();
+    } else if (in_pressed & IN_BARK) { /* Back to the monitor, or a launcher */
+        psg_stop_all();
+        pcm_stop();
+        music_stop();
+        exit(0);
     }
 }
 
 /* ------------------------------------------------------------------ */
-/* Pause / Quit Confirmation Modal                                    */
+/* Pause menu                                                         */
 /* ------------------------------------------------------------------ */
+
+#define PAUSE_ROWS 3u
+
+static void pause_draw(void)
+{
+    static const char *const names[PAUSE_ROWS] = {"RESUME", "NEW FIELD", "TITLE SCREEN"};
+    static const uint8_t rows[PAUSE_ROWS] = {13u, 15u, 18u};
+    for (uint8_t i = 0u; i < PAUSE_ROWS; i++) {
+        char line[20] = "> ";
+        strcat(line, names[i]);
+        strcat(line, " <");
+        ui_center(rows[i], choice == i ? line : names[i]);
+        video_set_ui_band_pal((uint8_t)(2u + i), choice == i ? PAL_TXT_GREEN : PAL_TXT_WHITE);
+    }
+}
 
 static void enter_pause(void)
 {
@@ -381,37 +412,47 @@ static void enter_pause(void)
     hud_bg_init_pause();
     for (uint8_t r = 9u; r <= 20u; r++)
         ui_clear_row(r);
-    ui_center(10, "PAUSED - RETURN TO TITLE?");
-    ui_center(13, "Y / Z / A : QUIT TO TITLE");
-    ui_center(15, "R / SEL   : NEW FIELD    ");
-    ui_center(18, "N / X / P : RESUME HERD  ");
+    ui_center(10, "PAUSED");
     video_set_mode(VID_PAUSE);
+    choice = 0u;
+    pause_draw();
+}
+
+static void resume(void)
+{
+    g_state = ST_PLAY;
+    for (uint8_t r = 9u; r <= 20u; r++)
+        ui_clear_row(r);
+    hud_bg_init_game();
+    video_set_mode(VID_GAME);
+    hud_dirty = true;
+    draw_game_hud();
+    render_sprites();
 }
 
 static void update_pause(void)
 {
-    if (in_pressed & (IN_BARK | IN_YES)) {
+    if (in_pressed & (IN_UP | IN_DOWN)) {
         psg_menu_tick();
-        enter_title();
-    } else if (in_pressed & IN_RESTART) {
+        choice = (uint8_t)((choice + ((in_pressed & IN_DOWN) ? 1u : PAUSE_ROWS - 1u)) % PAUSE_ROWS);
+        pause_draw();
+    } else if ((in_pressed & (IN_PAUSE | IN_BACK)) || ((in_pressed & IN_BARK) && choice == 0u)) {
         psg_menu_tick();
-        start_field();
-    } else if (in_pressed & (IN_CROUCH | IN_PAUSE | IN_NO)) {
+        resume();
+    } else if (in_pressed & IN_BARK) {
         psg_menu_tick();
-        g_state = ST_PLAY;
-        for (uint8_t r = 9u; r <= 20u; r++)
-            ui_clear_row(r);
-        hud_bg_init_game();
-        video_set_mode(VID_GAME);
-        hud_dirty = true;
-        draw_game_hud();
-        render_sprites();
+        if (choice == 1u)
+            start_field();
+        else
+            enter_title();
     }
 }
 
 /* ------------------------------------------------------------------ */
 /* Victory & Time-Up Banner                                           */
 /* ------------------------------------------------------------------ */
+
+static uint8_t end_t; /* The last bark isn't an answer */
 
 static void enter_end(bool won)
 {
@@ -459,7 +500,8 @@ static void enter_end(bool won)
         pline[8] = (char)('0' + (g_fl.penned % 10u));
         ui_center(26, pline);
     }
-    ui_center(27, "FIRE: TITLE   R: NEW FIELD");
+    ui_center(27, "A/Z: NEW FIELD   B/ESC: TITLE");
+    end_t = 60u;
     draw_game_hud();
 }
 
@@ -529,11 +571,6 @@ static void update_play(void)
         enter_pause();
         return;
     }
-    if (in_pressed & IN_RESTART) {
-        psg_menu_tick();
-        start_field();
-        return;
-    }
 
     g_fl.dog.joy = (uint8_t)(in_held & 0x0Fu);
     g_fl.dog.crouch = (in_held & IN_CROUCH) ? 1u : 0u;
@@ -588,10 +625,12 @@ static void update_end(void)
     flock_tick();
     render_sprites();
 
-    if (in_pressed & IN_RESTART) {
+    if (end_t) {
+        end_t--;
+    } else if (in_pressed & IN_BARK) {
         psg_menu_tick();
         start_field();
-    } else if (in_pressed & (IN_BARK | IN_PAUSE)) {
+    } else if (in_pressed & (IN_BACK | IN_PAUSE)) {
         psg_menu_tick();
         enter_title();
     }
