@@ -259,10 +259,13 @@ static void draw_game_hud(void)
 
 static uint8_t choice; /* the row that's chosen, on the title and in the pause */
 
+static bool launched; /* QUIT is there only if a launcher started us: without one, exit() stops a MiSTer, a Pocket, RetroArch or a web page for good */
+
 static void title_draw_menu(void)
 {
     ui_center(23, choice ? "START" : "> START <");
-    ui_center(25, choice ? "> QUIT <" : "QUIT");
+    if (launched)
+        ui_center(25, choice ? "> QUIT <" : "QUIT");
 }
 
 static void title_draw_diff(void)
@@ -367,11 +370,11 @@ static void update_title(void)
         g_diff = (uint8_t)((g_diff + 1u) % DIFF_COUNT);
         psg_menu_tick();
         title_draw_diff();
-    } else if (in_pressed & (IN_UP | IN_DOWN)) {
+    } else if (launched && (in_pressed & (IN_UP | IN_DOWN))) {
         choice ^= 1u;
         psg_menu_tick();
         title_draw_menu();
-    } else if (in_pressed & IN_BACK) { /* It only points at QUIT: nobody leaves by accident */
+    } else if (launched && (in_pressed & IN_BACK)) { /* It only points at QUIT: nobody leaves by accident */
         choice = 1u;
         psg_menu_tick();
         title_draw_menu();
@@ -642,6 +645,7 @@ static void update_end(void)
 
 int main(void)
 {
+    launched = ria_attr_get(RIA_ATTR_LAUNCHER) > 0;
     input_init();
     music_init();
     psg_init();

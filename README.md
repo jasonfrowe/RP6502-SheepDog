@@ -56,7 +56,7 @@ You're a border collie herding a flock of **24 fluffy sheep** across a sunlit me
 | Crouch / Stalk quietly (hold) | `X` / `B` / `L1` | `X`, `C`, `K`, or `Shift` |
 | Pause: a menu with a new field, and the title screen | `START` | `P` or `Esc` |
 | Menus: choose, back | `A`, `B` | `Enter`, `Esc` |
-| Leave the game | `QUIT`, on the title | `QUIT`, on the title |
+| Leave the game, if started from the [Arcade](https://github.com/jasonfrowe/RP6502_Arcade) or another launcher | `QUIT`, on the title | `QUIT`, on the title |
 
 ## Building & Running
 
